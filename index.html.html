@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOGÍSTICAS H y H S.A.S</title>
+    
+    <link rel="icon" type="image/jpg" href="https://i.ibb.co/PZB2wvmw/hyh.jpg">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Poppins:wght@300;400;500;600;700&family=Impact:wght@400;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: #fff; color: #111; overflow-x: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 220px; min-height: 100vh; border-right: 1px solid #ececec;
+            padding: 25px; position: fixed; left: 0; top: 0; background: white; z-index: 100;
+        }
+        .logo i { font-size: 32px; color: #ff1e1e; }
+        .logo h1 {
+            font-family: 'Impact', sans-serif; font-size: 27px; font-weight: 700; color: #ff1e1e;
+            line-height: 1.05; text-transform: uppercase; letter-spacing: 1px;
+            margin-top: 8px;
+        }
+
+        nav { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        nav button {
+            color: #222; display: flex; align-items: center; gap: 14px; padding: 14px 10px;
+            border-top: 1px solid #f0f0f0; transition: .3s; font-size: 14.5px;
+            background: none; border: none; cursor: pointer; text-align: left; width: 100%;
+        }
+        nav button:hover { color: #ff1e1e; background: #f9f9f9; }
+
+        /* CONTENIDO PRINCIPAL */
+        .main-content { margin-left: 220px; width: calc(100% - 220px); height: 100vh; position: relative; overflow: hidden; }
+        .window {
+            position: absolute; inset: 0; background: #fff; padding: 70px 80px;
+            overflow-y: auto; opacity: 0; pointer-events: none; transition: .3s;
+        }
+        .window.active { opacity: 1; pointer-events: auto; }
+
+        .floating-layout { display: flex; align-items: center; gap: 40px; flex-wrap: wrap; }
+        
+        .floating-img, #mapa-colombia {
+            flex: 1; min-width: 350px; height: 400px; 
+            object-fit: cover; border-radius: 25px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            border: 5px solid #fff; outline: 1px solid #eee;
+            background: #e5e3df;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: high-quality;
+        }
+
+        .section-text { flex: 1; min-width: 300px; }
+        .section-title { font-family: 'Patrick Hand', cursive; font-size: 42px; margin-bottom: 30px; }
+        .section-title span { color: #ff1e1e; display: block; font-size: 22px; margin-bottom: 6px; }
+
+        /* HERO - INICIO */
+        .hero { display: flex; align-items: center; gap: 40px; min-height: calc(100vh - 100px); }
+        .hero-title-line { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 30px; }
+        .hero-title-line h2 { margin: 0; flex: 1; }
+        .hero-title-img { width: 280px; height: 100px; border-radius: 12px; box-shadow: 0 8px 25px rgba(255,30,30,0.15); object-fit: cover; flex-shrink: 0; }
+        .hero-text h2 { font-family: 'Patrick Hand', cursive; font-size: 68px; line-height: 1.05; margin-bottom: 20px; color: #ff1e1e; }
+        .hero-text h2 span { color: #ff1e1e; display: block; }
+        .features { display: flex; gap: 20px; background: white; border: 1px solid #eee; padding: 20px; border-radius: 20px; box-shadow: 0 5px 20px rgba(0,0,0,.05); margin-bottom: 35px; flex-wrap: wrap; }
+        .feature { display: flex; align-items: center; gap: 15px; }
+        .feature i { color: #ff1e1e; font-size: 26px; }
+
+        .btn-primary { border: none; padding: 14px 26px; border-radius: 14px; cursor: pointer; font-size: 15px; font-weight: 600; transition: .3s; background: #ff1e1e; color: white; }
+
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-top: 30px; }
+        .card { background: white; border: 1px solid #eee; border-radius: 22px; padding: 25px; box-shadow: 0 8px 25px rgba(0,0,0,.04); transition: .3s; cursor: pointer; }
+        .card:hover { transform: translateY(-8px); border-color: #ff1e1e; }
+        .card i { color: #ff1e1e; font-size: 32px; margin-bottom: 15px; }
+        .card h3 { font-size: 18px; margin-bottom: 10px; }
+        .card p { font-size: 13px; color: #666; line-height: 1.4; }
+
+        /* MODAL */
+        .quote-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 3000; }
+        .quote-content { background: white; max-width: 500px; width: 90%; border-radius: 20px; padding: 30px; position: relative; }
+        .quote-content input, .quote-content textarea { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; font-family: 'Poppins', sans-serif; }
+
+        @media (max-width: 1100px) {
+            .sidebar { width: 80px; }
+            .sidebar span { display: none; }
+            .main-content { margin-left: 80px; width: calc(100% - 80px); }
+            .floating-layout { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-truck-fast"></i>
+            <h1>LOGÍSTICAS<br>H Y H S.A.S</h1>
+        </div>
+        <nav>
+            <button onclick="openWindow('inicio')"><i class="fa-solid fa-house"></i><span>Inicio</span></button>
+            <button onclick="openWindow('nosotros')"><i class="fa-solid fa-users"></i><span>Quiénes Somos</span></button>
+            <button onclick="openWindow('servicios')"><i class="fa-solid fa-box"></i><span>Servicios</span></button>
+            <button onclick="openWindow('cobertura')"><i class="fa-solid fa-map"></i><span>Cobertura</span></button>
+            <button onclick="openWindow('porque')"><i class="fa-solid fa-thumbs-up"></i><span>¿Por qué elegirnos?</span></button>
+            <button onclick="openWindow('contacto')"><i class="fa-solid fa-envelope"></i><span>Contacto</span></button>
+        </nav>
+    </aside>
+
+    <div class="main-content">
+        <section class="window active" id="inicio">
+            <div class="hero">
+                <div class="hero-text">
+                    <div class="hero-title-line">
+                        <h2><span style="color: #000;">Conectamos:</span></h2>
+                        <img src="https://i.ibb.co/Xr621N7g/imagen-logo-wed.jpg" class="hero-title-img" alt="Conectamos">
+                    </div>
+                    <h2 style="margin-bottom: 20px;"><span>"ENTREGAMOS LO MEJOR DE TI"</span></h2>
+                    <p>Líderes en transporte y logística integral. Uniendo regiones con eficiencia, seguridad y el mejor equipo humano de Colombia.</p>
+                    <div class="features">
+                        <div class="feature"><i class="fa-solid fa-shield-halved"></i><div><h4>Compromiso</h4></div></div>
+                        <div class="feature"><i class="fa-solid fa-zap"></i><div><h4>Eficiencia</h4></div></div>
+                        <div class="feature"><i class="fa-solid fa-shield-halved"></i><div><h4>Seguridad</h4><p>Rastreo constante</p></div></div>
+                        <div class="feature"><i class="fa-regular fa-clock"></i><div><h4>Puntualidad</h4><p>Entregas a tiempo</p></div></div>
+                    </div>
+                    <button class="btn-primary" onclick="openQuoteModal()" style="font-size:20px; padding:18px 50px;">Cotizar Ahora</button>
+                </div>
+                <img src="https://i.ibb.co/4nYnFKdq/Captura-de-pantalla-2026-05-13-161940.png" class="floating-img" alt="Inicio Logística">
+            </div>
+        </section>
+
+        <section class="window" id="nosotros">
+            <div class="floating-layout">
+                <div class="section-text">
+                    <h2 class="section-title"><span>Nuestra Esencia</span>Quiénes Somos</h2>
+                    <p>En Logísticas H y H S.A.S nos apasiona mover tus sueños. Contamos con una flota moderna y personal capacitado para llevar tu mercancía a cualquier rincón del país.</p>
+                    <div class="cards">
+                        <div class="card"><i class="fa-solid fa-eye"></i><h3>Nuestra Visión</h3><p>Ser el aliado estratégico #1 en transporte nacional para 2030.</p></div>
+                        <div class="card"><i class="fa-solid fa-handshake"></i><h3>Compromiso</h3><p>Trato humano y personalizado en cada solicitud.</p></div>
+                        <div class="card"><i class="fa-solid fa-certificate"></i><h3>Legalidad</h3><p>Empresa constituida con todos los requisitos de ley.</p></div>
+                    </div>
+                </div>
+                <img src="https://i.ibb.co/WpfMFVTy/Captura-de-pantalla-2026-05-13-163720.png" class="floating-img" alt="Equipo H y H">
+            </div>
+        </section>
+
+        <section class="window" id="servicios">
+            <div class="floating-layout">
+                <img src="https://i.ibb.co/27rP5D2J/Captura-de-pantalla-2026-05-13-164205.png" class="floating-img" alt="Nuestros Servicios">
+                <div class="section-text">
+                    <h2 class="section-title"><span>Soluciones</span>Logística Integral</h2>
+                    <div class="cards">
+                        <div class="card"><i class="fa-solid fa-truck-moving"></i><h3>Carga Pesada</h3><p>Transporte masivo de materias primas y productos terminados.</p></div>
+                        <div class="card"><i class="fa-solid fa-dolly"></i><h3>Paquetería</h3><p>Envíos menores con la misma seguridad de un viaje grande.</p></div>
+                        <div class="card"><i class="fa-solid fa-warehouse"></i><h3>Almacenaje</h3><p>Gestión de inventarios y bodegaje temporal.</p></div>
+                        <div class="card"><i class="fa-solid fa-couch"></i><h3>Mudanzas</h3><p>Servicio especializado para hogares y oficinas con embalaje premium.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="window" id="cobertura">
+            <div class="floating-layout">
+                <div class="section-text">
+                    <h2 class="section-title"><span>Presencia</span>Mapa de Ruta</h2>
+                    <p>Conectamos Medellín, Urabá y las principales ciudades de Colombia con rutas optimizadas.</p>
+                    <div class="cards">
+                        <div class="card"><i class="fa-solid fa-map-location-dot"></i><h3>Rutas Fijas</h3><p>Salidas diarias hacia Urabá y el centro del país.</p></div>
+                        <div class="card"><i class="fa-solid fa-road"></i><h3>Puerta a Puerta</h3><p>Recogemos y entregamos en la ubicación exacta que necesites.</p></div>
+                    </div>
+                </div>
+                <div id="mapa-colombia"></div>
+            </div>
+        </section>
+
+        <section class="window" id="porque">
+            <div class="floating-layout">
+                <img src="https://i.ibb.co/hx32rvcd/Captura-de-pantalla-2026-05-13-170802.png" class="floating-img" alt="Ventajas H y H">
+                <div class="section-text">
+                    <h2 class="section-title"><span>Ventajas</span>¿Por qué H y H?</h2>
+                    <div class="cards">
+                        <div class="card"><i class="fa-solid fa-satellite"></i><h3>GPS 24/7</h3><p>Monitoreo satelital en tiempo real de toda nuestra flota.</p></div>
+                        <div class="card"><i class="fa-solid fa-file-invoice-dollar"></i><h3>Transparencia</h3><p>Precios competitivos sin cargos ocultos ni sorpresas.</p></div>
+                        <div class="card"><i class="fa-solid fa-user-shield"></i><h3>Seguros</h3><p>Pólizas de carga para proteger su inversión ante cualquier imprevisto.</p></div>
+                        <div class="card"><i class="fa-solid fa-headset"></i><h3>Soporte</h3><p>Atención inmediata para resolver dudas sobre sus despachos.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="window" id="contacto">
+            <div class="floating-layout">
+                <div class="section-text">
+                    <h2 class="section-title"><span>Contacto</span>Estamos Listos</h2>
+                    <p>Cotiza tu servicio hoy mismo y experimenta una logística de otro nivel.</p>
+                    <div class="cards">
+                        <div class="card" onclick="openQuoteModal()" style="border: 2px solid #ff1e1e;">
+                            <img src="https://i.ibb.co/PZB2wvmw/hyh.jpg" style="width:100%; border-radius:15px; margin-bottom:15px;">
+                            <h3>Chat Directo</h3>
+                            <p>Clic para asesoría por WhatsApp.</p>
+                        </div>
+                        <div class="card"><i class="fa-solid fa-calendar-check"></i><h3>Horario</h3><p>Lunes a Sábado: 7:00 AM - 6:00 PM</p></div>
+                    </div>
+                </div>
+                <img src="https://i.ibb.co/R47FzdCG/wed-papa.jpg" class="floating-img" alt="Contacto Logística">
+            </div>
+        </section>
+    </div>
+
+    <div class="quote-modal" id="quoteModal">
+        <div class="quote-content">
+            <span onclick="closeQuoteModal()" style="float:right; font-size:30px; cursor:pointer;">×</span>
+            <h3 style="margin-bottom:20px; color:#ff1e1e;">Cotización Express</h3>
+            <input type="text" id="nombre" placeholder="Nombre completo">
+            <input type="text" id="origen" placeholder="Ciudad Origen">
+            <input type="text" id="destino" placeholder="Ciudad Destino">
+            <textarea id="descripcion" rows="4" placeholder="¿Qué mercancía llevamos?"></textarea>
+            <button onclick="sendToWhatsApp()" style="width:100%; background:#25D366; color:white; padding:15px; font-size:18px; border:none; border-radius:12px; cursor:pointer; font-weight:700;">Enviar a WhatsApp</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        function openWindow(id) {
+            document.querySelectorAll(".window").forEach(win => win.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+            if (id === 'cobertura') { setTimeout(initMap, 400); }
+        }
+
+        var map;
+        var mapInitialized = false;
+
+        function initMap() {
+            if (mapInitialized) { map.invalidateSize(); return; }
+            map = L.map('mapa-colombia').setView([7.5, -75.5], 6);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
+            
+            var sitios = [
+                { n: "Apartadó", c: [7.8844, -76.6269] },
+                { n: "Turbo", c: [8.0934, -76.7281] },
+                { n: "Medellín", c: [6.2442, -75.5812] },
+                { n: "Bogotá", c: [4.7110, -74.0721] },
+                { n: "cali", c: [3.4516, -76.5320] },
+                { n: "Barranquilla", c: [10.9685, -74.7813] },
+                { n: "Cartagena", c: [10.3910, -75.4794] },
+                { n: "Bucaramanga", c: [7.1193, -73.1227] },
+                { n: "Cúcuta", c: [7.8891, -72.4965] },
+                { n: "Pereira", c: [4.8087, -75.6906] },
+                { n: "Manizales", c: [8.2500, -75.5667] },
+                { n: "Santa Marta", c: [11.2408, -74.1990] }
+
+            ];
+
+            sitios.forEach(s => { L.marker(s.c).addTo(map).bindPopup(`<b>${s.n}</b>`); });
+            mapInitialized = true;
+        }
+
+        function openQuoteModal() { document.getElementById('quoteModal').style.display = "flex"; }
+        function closeQuoteModal() { document.getElementById('quoteModal').style.display = "none"; }
+
+        function sendToWhatsApp() {
+            const n = document.getElementById('nombre').value;
+            const o = document.getElementById('origen').value;
+            const d = document.getElementById('destino').value;
+            const desc = document.getElementById('descripcion').value;
+            const msg = `*Cotización H y H*%0A*Nombre:* ${n}%0A*Ruta:* ${o} a ${d}%0A*Carga:* ${desc}`;
+            window.open(`https://wa.me/573332258840?text=${msg}`, '_blank');
+            closeQuoteModal();
+        }
+    </script>
+</body>
+</html>
